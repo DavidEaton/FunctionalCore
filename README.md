@@ -12,3 +12,18 @@ dotnet test FunctionalCore.slnx -c Release --no-build --no-restore
 ```
 
 M0 establishes the build and test infrastructure. The five approved architecture decisions are recorded in [SPECIFICATION.md, section 19.1](SPECIFICATION.md#191-approved-owner-decisions--december-10-2026).
+
+## Looking up a balance
+
+```csharp
+using FunctionalCore;
+
+int[] balances = [12, 0, 4];
+Maybe<int> zero = balances.Find(balance => balance == 0);
+bool found = zero.TryGetValue(out int amount); // true, amount is 0
+Maybe<int> missing = balances.Find(balance => balance < 0); // None
+bool absent = default(Maybe<int>).HasNoValue; // true
+string display = zero.Match(value => value.ToString(), () => "missing"); // "0"
+```
+
+Find stops at the first match. Map and Tap run only on a present value. OrElse invokes its fallback only for None. Some rejects a null payload with ArgumentNullException. Use FromNullableReference or FromNullableValue when null means absence at an input boundary. [M1 public API](docs/public-api.md)
