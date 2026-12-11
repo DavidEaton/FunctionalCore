@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FunctionalCore/FunctionalCore.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FunctionalCore.Tests/FunctionalCore.Tests.csproj" />
+  </Folder>
+</Solution>
