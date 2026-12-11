@@ -1,0 +1,5 @@
+using R = FunctionalCore.Result<string, string>;
+static class Probe
+{
+    static R Change(R.SuccessCase s) => s with { Value = null! };
+}
