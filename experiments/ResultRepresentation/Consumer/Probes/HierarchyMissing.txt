@@ -1,0 +1,5 @@
+using R = FunctionalCore.Result<string, string>;
+static class Probe
+{
+    static int Read(Candidates.Hierarchy.Outcome<int, int> r) => r switch { Candidates.Hierarchy.Outcome<int, int>.SuccessCase s => s.Value };
+}

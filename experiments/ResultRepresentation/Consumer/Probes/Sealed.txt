@@ -1,0 +1,2 @@
+using R = FunctionalCore.Result<string, string>;
+sealed record More : R.SuccessCase;

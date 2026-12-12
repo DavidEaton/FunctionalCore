@@ -1,0 +1,6 @@
+using Candidates.Native;
+
+static class Probe
+{
+    static int Read(Outcome<int, int> outcome) => outcome switch { Success<int> s => s.Input };
+}

@@ -1,0 +1,5 @@
+using R = FunctionalCore.Result<string, string>;
+static class Probe
+{
+    static string Read(R r) => r switch { R.SuccessCase s => s.Value };
+}
