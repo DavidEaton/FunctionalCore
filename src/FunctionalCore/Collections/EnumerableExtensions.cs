@@ -6,8 +6,12 @@ namespace FunctionalCore;
 /// <summary>Lookup operations for sequences of non-null elements.</summary>
 public static class EnumerableExtensions
 {
-    /// <summary>Finds the first matching element in encounter order, or returns None.
-    /// An encountered null element raises InvalidOperationException before predicate evaluation.</summary>
+    /// <summary>Finds the first matching element in encounter order, or returns None.</summary>
+    /// <remarks>The search stops at the first match. The enumerator is disposed on completion,
+    /// early return, or exception. This behavior is provisional pending owner decision D-10.</remarks>
+    /// <exception cref="ArgumentNullException">The source or predicate is null.</exception>
+    /// <exception cref="InvalidOperationException">The source yields a null element before
+    /// the search completes. The predicate never receives that element.</exception>
     public static Maybe<T> Find<T>(this IEnumerable<T> source, Func<T, bool> predicate) where T : notnull
     {
         ArgumentNullException.ThrowIfNull(source);
