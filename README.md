@@ -11,7 +11,7 @@ dotnet build FunctionalCore.slnx -c Release --no-restore
 dotnet test FunctionalCore.slnx -c Release --no-build --no-restore
 ```
 
-M0 establishes the build and test infrastructure. The five approved architecture decisions are recorded in [SPECIFICATION.md, section 19.1](SPECIFICATION.md#191-approved-owner-decisions--december-10-2026).
+M0 establishes the build and test infrastructure. The specification records the approved architecture decisions. [Decision register](SPECIFICATION.md#191-approved-owner-decisions)
 
 ## Looking up a balance
 

@@ -1,6 +1,6 @@
 # 0001. Represent Result with a closed record class
 
-**Proposed for owner review.** D-01 approves correctness-first selection. The owner still needs to approve this representation and resolve D-03 before the public API freezes. We recommend one two-argument Result family, with `Result<Unit,E>` for commands. The PR introduces no shorthand variants.
+**Accepted — December 24, 2026.** At the M3 kickoff the owner approved the closed record hierarchy and resolved D-03. Use a single `Result<T,E>` family with typed errors and `Result<Unit,E>` for commands. [M2 implementation and experiments](https://github.com/DavidEaton/FunctionalCore/pull/3)
 
 ## Comparison on the pinned compiler
 
@@ -61,4 +61,4 @@ Each negative build compiles one additional source file using `dotnet build Cons
 | FC-020, FC-021, FC-025 | Non-null constraints on both type arguments, constructor and extension receiver guards. ResultTests and the consumer exercise forced runtime nulls, default reference slots and valid zero payloads. |
 | FC-022, FC-024, FC-202 | Synchronous TryGet extensions return false and type default for the inactive case and preserve active reference identity. No callbacks in M2. ResultTests inspect the wrapper for forbidden accessors. |
 | FC-023, FC-201, FC-202 | ResultTests exercise default payload comparers, cross-case inequality, equal hashes and shallow copies. Public reflection and consumer diagnostics cover inheritance, constructors and mutation. |
-| FC-200, section 7.4 | Three experimental implementations, independent control and negative builds above. Owner review pending. |
+| FC-200, section 7.4 | Three experimental implementations, independent control and negative builds above. The owner approved the representation before M3 implementation. |

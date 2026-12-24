@@ -1,9 +1,9 @@
 # FunctionalCore Library Design Specification
 
 **Repository:** [DavidEaton/FunctionalCore](https://github.com/DavidEaton/FunctionalCore)  
-**Document version:** 0.2.0  
-**Status:** Owner-approved design direction (D-01, D-02, D-04, D-06, D-08); remaining decisions and implementation verification pending  
-**Date:** December 10, 2026  
+**Document version:** 0.3.0\
+**Status:** Owner-approved Result representation and decisions D-01, D-02, D-03, D-04, D-06 and D-08\
+**Date:** December 24, 2026\
 **Intended location:** `SPECIFICATION.md` at the repository root  
 **Audience:** Project owner, Codex, contributors, and reviewers
 
@@ -11,9 +11,9 @@
 
 FunctionalCore is a small, dependency-free functional programming library for modern C#, designed to make ordinary domain and application code more explicit, composable, and correct. It is inspired by CSharpFunctionalExtensions but is not a fork, a drop-in replacement, or a commitment to reproduce that library's public interface.
 
-This specification translates the project's earlier design essay, *Designing a Modern Functional Programming Library for C#*, into implementation contracts. The companion *CSharpFunctionalExtensions: Expressing Domain Meaning Through Functional Composition* provides background, not a compatibility requirement. The requirements here take precedence over illustrative code in either essay. The five owner decisions recorded in section 19.1 are approved constraints as of December 10, 2026. Other proposed design decisions remain subject to owner review. The approval of a design direction is not approval of an unverified implementation or permission to publish a package.
+This specification translates the project's earlier design essay, *Designing a Modern Functional Programming Library for C#*, into implementation contracts. The companion *CSharpFunctionalExtensions: Expressing Domain Meaning Through Functional Composition* provides background, not a compatibility requirement. The requirements here take precedence over illustrative code in either essay. Section 19.1 records the approved constraints. Other proposed design decisions remain subject to owner review. The approval of a design direction is not approval of an unverified implementation or permission to publish a package.
 
-The terms MUST, MUST NOT, SHOULD, and MAY distinguish required behavior, prohibited behavior, recommended defaults, and optional implementation choices. Requirement identifiers are stable; tests and pull requests should refer to them. A proposed signature is an intended public contract, not a claim that a specific compiler has already accepted it. An unresolved design decision must be recorded before changing a public contract. No implementation or compiler tests have been performed in preparing this document.
+The terms MUST, MUST NOT, SHOULD, and MAY distinguish required behavior, prohibited behavior, recommended defaults, and optional implementation choices. Requirement identifiers are stable; tests and pull requests should refer to them. A proposed signature is an intended public contract, not a claim that a specific compiler has already accepted it. An unresolved design decision must be recorded before changing a public contract.
 
 ## 2. Mission and success criteria
 
@@ -173,11 +173,11 @@ Both return None for null, Some for non-null. These are the only automatic null-
 
 ## 7. Result<T,E>
 
-### 7.1 Semantic model and preferred representation
+### 7.1 Semantic model and approved representation
 
 A Result is exactly one of Success(T) or Failure(E). There is no uninitialized, empty, pending, canceled, or partial-success case. A Failure must contain a non-null error. Success must contain a non-null value. `Result<string,string>` must remain unambiguous. `Result<Unit,E>` supports commands. A failure never exposes a meaningful success payload, and vice versa.
 
-**FC-200:** Under D-01, correctness is mandatory and no particular union mechanism is required. Prefer, provisionally, a C# 15 `closed record class` with two sealed nested record cases (SuccessCase and FailureCase), each with get-only payload properties and restricted, validating construction. Factories named `Success` and `Failure` are distinct from case type names. This model avoids manufacturing a meaningless zero-initialized result instance, while enabling the compiler's exhaustive matching support over closed hierarchies. `default(Result<T,E>)` is null, not a valid result. The nullable type system cannot stop every null; public operations must reject it. Use a closed hierarchy only after passing the compiler probe in section 7.4.
+**FC-200:** Under D-01, correctness is mandatory. The approved representation is a C# 15 `closed record class` with two sealed nested record cases (SuccessCase and FailureCase), each with get-only payload properties and restricted, validating construction. Factories named `Success` and `Failure` are distinct from case type names. This model avoids manufacturing a meaningless zero-initialized result instance, while enabling the compiler's exhaustive matching support over closed hierarchies. `default(Result<T,E>)` is null, not a valid result. The nullable type system cannot stop every null; public operations must reject it. [ADR 0001 and section 7.4 compiler evidence](docs/decisions/0001-result-representation.md)
 
 A compiler-generated native union declaration has a default struct state with no active case, as described in Microsoft's union reference. That is why it is not the preferred public representation. Custom struct unions cannot eliminate zero initialization; inventing a generic default error, treating `default(T)` as a success, or hiding a third invalid state would weaken the contract. A custom reference-type union is worth measuring, but its exposed object/case protocol and conversion semantics require scrutiny. If the chosen record hierarchy fails the construction/equality/exhaustiveness probes, fall back to a controlled immutable reference hierarchy with explicit Match, document the pattern-matching tradeoff, and seek approval before altering the public case contract.
 
@@ -525,25 +525,25 @@ A release candidate is done only when all milestones are complete or explicitly 
 
 ## 19. Architecture decisions and owner review
 
-### 19.1 Approved owner decisions — December 10, 2026
+### 19.1 Approved owner decisions
 
-These five decisions are binding project constraints. They supersede any conflicting provisional defaults in version 0.1.0. Codex must not treat them as questions requiring a second approval.
+These decisions are binding project constraints. They supersede any conflicting provisional defaults. Codex must not treat them as questions requiring a second approval.
 
 | ID | Approved decision | Consequences and verification |
 |---|---|---|
-| D-01 | Prioritize correctness, regardless of implementation. | Native C# union types are optional. Retain the preferred closed reference hierarchy as a candidate, not a mandate; verify the representation using section 7.4 and FC-200–202. |
+| D-01 | Prioritize correctness, regardless of implementation. | Section 7.4 and FC-200–202 governed selection of the approved closed hierarchy. |
 | D-02 | Independent library with familiar function names. | No source- or behavioral-compatibility requirement with CSharpFunctionalExtensions. Follow FunctionalCore contracts; retain migration guidance and equivalent-behavior benchmarks only. FC-011, FC-703, FC-902–903. |
+| D-03 | Use one `Result<T,E>` family with typed errors. | Express commands as `Result<Unit,E>`. Owner approved this family and ADR 0001 at the M3 kickoff. |
 | D-04 | No throwing Value properties; prefer Match, TryGetValue and pattern matching. | No throwing Value/Error accessors on Result or Maybe wrappers; safe case-specific get-only payload properties permitted. Verify the public surface and observation tests. FC-022, FC-100–103, FC-202. |
 | D-06 | .NET 11 and C# 15 only. | Exclusive net11.0 target, C# 15, pinned verified SDK; no older-framework multitargeting. FC-010, FC-900. |
 | D-08 | Open source under the MIT license. | Standard MIT LICENSE, verified copyright information and MIT package metadata; preserve applicable third-party notices. Actual release or visibility changes still require authorization. FC-901–902. |
 
 ### 19.2 Remaining decisions requiring owner review
 
-The following proposed defaults have not been explicitly approved. They need not prevent M0 or independent Maybe work from beginning, provided implementation does not prematurely freeze a disputed public contract. The actual Result representation remains subject to the experiment and review in section 7.4; D-01 itself is settled.
+The following defaults remain subject to owner review before the milestones indicated.
 
 | ID | Question | Proposed default | When required |
 |---|---|---|---|
-| D-03 | Are `Result<Unit,E>` and typed errors sufficient, or are shorthand result variants desired? | One Result family; no shorthand variants until consumer evidence | Before M2 API freeze |
 | D-05 | Is accumulating validation best represented by a nonempty error collection or its own Validation type? | NonEmptyErrors and explicit Combine/TraverseAll; defer Validation | Before M4 |
 | D-07 | Is there a need for LINQ query syntax, ValueTask, or asynchronous Maybe? | Defer; add only with examples and tests | Before any related expansion |
 | D-09 | Is the package ID `FunctionalCore` available and owned by the repository owner? | Verify availability and ownership before publication; rename package separately if necessary | Before M7 |
@@ -560,6 +560,7 @@ Create short decision records for consequential choices: context, alternatives, 
 |---|---|---|
 | 0.1.0 | December 10, 2026 | Initial proposed specification and decision register. |
 | 0.2.0 | December 10, 2026 | Recorded owner approval of D-01, D-02, D-04, D-06, D-08; aligned toolchain, accessor policy, representation selection, compatibility policy, MIT licensing, verification and release gates. Other decisions remain open. |
+| 0.3.0 | December 24, 2026 | Recorded owner approval of the closed record Result representation and D-03. |
 
 ## 20. References and provenance
 

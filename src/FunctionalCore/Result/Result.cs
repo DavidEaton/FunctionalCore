@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics.CodeAnalysis;
 
 namespace FunctionalCore;
 
@@ -41,40 +40,4 @@ public closed record class Result<T, E> where T : notnull where E : notnull
 
     /// <summary>Gets whether this outcome contains a failure payload.</summary>
     public bool IsFailure => this is FailureCase;
-}
-
-/// <summary>Case-aware observation of a non-null result.</summary>
-public static class ResultExtensions
-{
-    /// <summary>Returns true and the value for a success, otherwise false and the type default.</summary>
-    /// <exception cref="ArgumentNullException">The result is null.</exception>
-    public static bool TryGetValue<T, E>(this Result<T, E> result, [MaybeNullWhen(false)] out T value)
-        where T : notnull where E : notnull
-    {
-        ArgumentNullException.ThrowIfNull(result);
-        if (result is Result<T, E>.SuccessCase active)
-        {
-            value = active.Value;
-            return true;
-        }
-
-        value = default;
-        return false;
-    }
-
-    /// <summary>Returns true and the error for a failure, otherwise false and the type default.</summary>
-    /// <exception cref="ArgumentNullException">The result is null.</exception>
-    public static bool TryGetError<T, E>(this Result<T, E> result, [MaybeNullWhen(false)] out E error)
-        where T : notnull where E : notnull
-    {
-        ArgumentNullException.ThrowIfNull(result);
-        if (result is Result<T, E>.FailureCase active)
-        {
-            error = active.Error;
-            return true;
-        }
-
-        error = default;
-        return false;
-    }
 }
