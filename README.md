@@ -27,3 +27,11 @@ string display = zero.Match(value => value.ToString(), () => "missing"); // "0"
 ```
 
 Find stops at the first match. Map and Tap run only on a present value. OrElse invokes its fallback only for None. Some rejects a null payload with ArgumentNullException. Use FromNullableReference or FromNullableValue when null means absence at an input boundary. [M1 public API](docs/public-api.md)
+
+## Independent validation
+
+Use `Results.Combine` for independently checked fields and `TraverseAll` to collect row errors from a finite import. `Traverse` stops on its first failed row. Run the customer and import examples with the following command. [Validation API](docs/public-api.md#m4-independent-validation)
+
+```sh
+dotnet run --project examples/FunctionalCore.Examples -c Release
+```

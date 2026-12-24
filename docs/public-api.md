@@ -147,3 +147,64 @@ After a Release build, this command runs both law suites.
 ```sh
 dotnet test FunctionalCore.slnx -c Release --no-build --no-restore --filter 'FullyQualifiedName~LawTests'
 ```
+
+## M4 independent validation
+
+The owner approved ordered, nonempty aggregate errors and explicit accumulating operations under D-05. Independent validators supply ordinary typed Results to Combine. Callers then use Map to construct an object or Bind to run a check that requires the validated fields. [Decision and consumer tradeoffs](decisions/0002-independent-validation.md)
+
+```csharp
+public sealed class NonEmptyErrors<E> : IReadOnlyList<E>, IEquatable<NonEmptyErrors<E>> where E : notnull
+{
+    public static NonEmptyErrors<E> Create(E first, params E[] remaining);
+    public int Count { get; }
+    public E this[int index] { get; }
+    public NonEmptyErrors<E> Append(NonEmptyErrors<E> other);
+    public IEnumerator<E> GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator();
+    public bool Equals(NonEmptyErrors<E>? other);
+    public override bool Equals(object? obj);
+    public override int GetHashCode();
+    public static bool operator ==(NonEmptyErrors<E>? left, NonEmptyErrors<E>? right);
+    public static bool operator !=(NonEmptyErrors<E>? left, NonEmptyErrors<E>? right);
+}
+
+public static class Results
+{
+    public static Result<(T1 First, T2 Second), NonEmptyErrors<E>> Combine<T1, T2, E>(
+        Result<T1, E> first, Result<T2, E> second) where T1 : notnull where T2 : notnull where E : notnull;
+    public static Result<(T1 First, T2 Second, T3 Third), NonEmptyErrors<E>> Combine<T1, T2, T3, E>(
+        Result<T1, E> first, Result<T2, E> second, Result<T3, E> third)
+        where T1 : notnull where T2 : notnull where T3 : notnull where E : notnull;
+}
+
+public static class EnumerableExtensions
+{
+    public static Result<IReadOnlyList<T>, E> Sequence<T, E>(this IEnumerable<Result<T, E>> source)
+        where T : notnull where E : notnull;
+    public static Result<IReadOnlyList<U>, E> Traverse<T, U, E>(this IEnumerable<T> source, Func<T, Result<U, E>> transform)
+        where T : notnull where U : notnull where E : notnull;
+    public static Result<IReadOnlyList<T>, NonEmptyErrors<E>> SequenceAll<T, E>(this IEnumerable<Result<T, E>> source)
+        where T : notnull where E : notnull;
+    public static Result<IReadOnlyList<U>, NonEmptyErrors<E>> TraverseAll<T, U, E>(
+        this IEnumerable<T> source, Func<T, Result<U, E>> transform)
+        where T : notnull where U : notnull where E : notnull;
+}
+```
+
+Create requires a first error. It rejects a null first error or remaining array with ArgumentNullException. A null array element raises ArgumentException identifying `remaining` and its zero-based index. Append rejects a null argument and concatenates its operands left to right. The collection owns its storage. Equality and hashing use the default element comparer in sequence order. Mutable error objects retain their identity and can affect equality and hashing.
+
+Combine validates its arguments in declaration order and returns either the complete tuple or every error in that order. Sequence and Traverse stop at the first failure. SequenceAll and TraverseAll visit the complete finite input and keep each error, including duplicates and nested groups. Traversal calls the transform once per visited input. Null sources or transforms raise ArgumentNullException. Encountered null elements, null result wrappers and null callback results raise InvalidOperationException. Exceptions from user code or the source propagate, including after earlier business failures.
+
+Each batch operation enumerates the source once and disposes its enumerator. Empty input succeeds with an empty snapshot. Successful batches own a shallow, read-only snapshot in encounter order. Source mutations cannot change its membership. Compare successful snapshots by their contents when sequence equality matters. Bulk accumulation builds a private list of errors and copies it once for publication. A failure exposes only the error outcome.
+
+### M4 requirements traceability
+
+| Requirements | Evidence |
+|---|---|
+| FC-400, FC-403, FC-407 | `CombineTests` exercises all four binary and eight ternary case combinations with heterogeneous values, null argument precedence and repeated groups. `ResultCompositionTests` continues to verify dependent Bind. |
+| FC-401–402 | `NonEmptyErrorsTests` covers nonempty construction, null diagnostics, defensive copying, observation, structural equality, operators and hash consistency. `ValidationLawTests` checks append order, operand preservation and associativity with seed 702. |
+| FC-404–406 | `ResultCollectionTests` counts enumerator acquisitions, moves, callbacks and disposals, checks failures and exceptions after a prefix, exercises null boundaries, and attempts mutation through collection interfaces. The suite also checks nested groups and a 25,000-error batch. |
+| FC-702 | `ValidationLawTests` checks empty success, independent evaluation, ordered concatenation and both binary regroupings of a ternary Combine after explicit tuple mapping and error concatenation. |
+| EX-03, EX-07 (synchronous) | `ValidationScenarioTests` runs the standalone example factories. Invalid customer fields produce ordered name, email and phone errors before number allocation. The import reports row 8 at the first failure and rows 8 and 3 on the accumulating path. Only a complete valid batch reaches the save callback. |
+
+Run the examples from the repository root with `dotnet run --project examples/FunctionalCore.Examples -c Release`.

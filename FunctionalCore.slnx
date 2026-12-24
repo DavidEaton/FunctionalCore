@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/FunctionalCore.Examples/FunctionalCore.Examples.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/FunctionalCore/FunctionalCore.csproj" />
   </Folder>
