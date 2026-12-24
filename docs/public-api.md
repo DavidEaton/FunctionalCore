@@ -44,9 +44,27 @@ public static class EnumerableExtensions
 
 Operations validate required arguments in declaration order, including inactive delegates. Direct null arguments throw ArgumentNullException. A called delegate returning an illegal null throws InvalidOperationException. Each selected callback runs synchronously once, and its exceptions propagate. Find validates each visited element before applying its predicate, rejects encountered nulls with InvalidOperationException, and disposes its enumerator even on early exit or exception.
 
+### Find contract pending D-10
+
+Owner approval is outstanding before the Find API freezes. FC-300 proposes returning the first match, even if later elements might also match. A null element encountered during the search throws before the predicate runs. Elements after a match are never inspected. Unique-match enforcement or nullable-element lookup would require a separate decision.
+
+### M1 requirements traceability
+
+| Requirements | Verification |
+|---|---|
+| FC-020–022, FC-024 | `MaybeTests` checks explicit null conversions, invalid arguments and callback outputs, branch selection, invocation counts, fallback timing and propagated cancellation. `FindTests` checks exception identity for enumeration and predicate failures. |
+| FC-023, FC-025, FC-100–102 | `MaybeTests` covers zero initialization, presence of default payloads, both observation paths, the public construction surface, reference identity and array equality. `MaybeLawTests` exercises equality and hashing of well-formed values. Domain validation and mutation of caller-owned objects remain the caller's responsibility. |
+| FC-103 | The isolated compiler probe below exercises default and present-zero patterns and object payload reads. |
+| FC-110 | `MaybeTests.NamedAndDefaultUnitAreEqual` covers the fieldless Unit's named value, default and hash. |
+| FC-300 | `FindTests` covers empty and missing results, first/middle/last matches, prefix-only visits, encountered nulls, argument order and disposal. |
+| FC-700–701 | The designated xUnit/Shouldly suite `MaybeLawTests` uses deterministic functions, boundary cases and seed 701 for both value and reference payloads. It exercises functor identity/composition and monad left/right identity and associativity for Some and None where applicable. |
+| FC-703 | `MaybeComparisonTests` compares Map and TryGetValue for absent, present-zero and present nonzero integers against test-only CSharpFunctionalExtensions 3.7.0. |
+
 ## FC-103 representation check
 
 An isolated net11.0/C# 15 console probe on SDK 11.0.101 used a readonly struct marked with UnionAttribute, constructors for a fieldless None case and an int case, and private nullable-int storage. Its public object Value returned either the None case or the boxed integer. In Release, the default matched the None pattern, present zero matched the constant 0 pattern, and two Value reads on present zero produced distinct boxed objects. Typed case accessors could avoid boxing during pattern matches, but the public object accessor and case construction protocol would still expand the API. M1 uses the tagged readonly record struct with Match and TryGetValue.
+
+Reproduce the probe from the repository root with `dotnet run --project experiments/MaybeRepresentation -c Release`. The experiment inherits the solution's language and SDK settings and builds separately from the shipping library.
 
 ## M2 proposed API under owner review
 
