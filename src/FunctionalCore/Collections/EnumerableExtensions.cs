@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FunctionalCore;
 
-/// <summary>Lookup operations for sequences of non-null elements.</summary>
+/// <summary>Lookup and selection operations for sequences.</summary>
 public static class EnumerableExtensions
 {
     /// <summary>Finds the first matching element in encounter order, or returns None.</summary>
@@ -25,5 +25,24 @@ public static class EnumerableExtensions
         }
 
         return Maybe<T>.None;
+    }
+
+    /// <summary>Yields each present value in source order, including default-valued payloads.</summary>
+    /// <remarks>Each enumeration reads the source anew. Early exit and exceptions dispose the
+    /// active source enumerator. Source exceptions propagate during enumeration.</remarks>
+    /// <exception cref="ArgumentNullException">The source is null at the time of the call.</exception>
+    public static IEnumerable<T> Choose<T>(this IEnumerable<Maybe<T>> source) where T : notnull
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return PresentValues(source);
+
+        static IEnumerable<T> PresentValues(IEnumerable<Maybe<T>> items)
+        {
+            foreach (var item in items)
+            {
+                if (item.TryGetValue(out var value))
+                    yield return value;
+            }
+        }
     }
 }

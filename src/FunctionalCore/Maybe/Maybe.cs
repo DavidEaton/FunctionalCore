@@ -45,7 +45,7 @@ public readonly record struct Maybe<T> where T : notnull
     public Maybe<U> Map<U>(Func<T, U> transform) where U : notnull
     {
         ArgumentNullException.ThrowIfNull(transform);
-        return HasValue ? Maybe<U>.Some(RequireOutput(transform(value))) : Maybe<U>.None;
+        return HasValue ? Maybe<U>.Some(Callback.RequireOutput(transform(value))) : Maybe<U>.None;
     }
 
     /// <summary>Applies a Maybe-returning function to a present payload.</summary>
@@ -67,7 +67,7 @@ public readonly record struct Maybe<T> where T : notnull
     {
         ArgumentNullException.ThrowIfNull(some);
         ArgumentNullException.ThrowIfNull(none);
-        return RequireOutput(HasValue ? some(value) : none());
+        return Callback.RequireOutput(HasValue ? some(value) : none());
     }
 
     /// <summary>Invokes an action on a present payload and preserves the original outcome.</summary>
@@ -97,7 +97,16 @@ public readonly record struct Maybe<T> where T : notnull
     public T GetValueOrDefault(Func<T> fallback)
     {
         ArgumentNullException.ThrowIfNull(fallback);
-        return HasValue ? value : RequireOutput(fallback());
+        return HasValue ? value : Callback.RequireOutput(fallback());
+    }
+
+    /// <summary>Returns a success with the present value, or creates a failure by invoking the error factory once.</summary>
+    /// <exception cref="ArgumentNullException">The error factory is null.</exception>
+    /// <exception cref="InvalidOperationException">The invoked error factory returns null.</exception>
+    public Result<T, E> ToResult<E>(Func<E> errorFactory) where E : notnull
+    {
+        ArgumentNullException.ThrowIfNull(errorFactory);
+        return HasValue ? Result<T, E>.Success(value) : Result<T, E>.Failure(Callback.RequireOutput(errorFactory()));
     }
 
     /// <summary>Compares cases and uses the default payload comparer for two present values.</summary>
@@ -106,9 +115,6 @@ public readonly record struct Maybe<T> where T : notnull
 
     /// <inheritdoc/>
     public override int GetHashCode() => HasValue ? HashCode.Combine(true, value) : 0;
-
-    private static U RequireOutput<U>(U output) where U : notnull =>
-        output ?? throw new InvalidOperationException("A callback returned null.");
 }
 
 /// <summary>Explicit conversions at nullable input boundaries.</summary>

@@ -66,9 +66,9 @@ An isolated net11.0/C# 15 console probe on SDK 11.0.101 used a readonly struct m
 
 Reproduce the probe from the repository root with `dotnet run --project experiments/MaybeRepresentation -c Release`. The experiment inherits the solution's language and SDK settings and builds separately from the shipping library.
 
-## M2 proposed API under owner review
+## M2 approved Result representation
 
-D-01 and D-04 govern correctness and wrapper access. The following interface is provisional pending representation review and D-03. All types are in FunctionalCore.
+D-01 and D-04 govern correctness and wrapper access. The owner approved the closed hierarchy and the single Result family in D-03. Use `Result<Unit,E>` for commands. All types are in FunctionalCore.
 
 ```csharp
 public closed record class Result<T, E> where T : notnull where E : notnull
@@ -93,3 +93,57 @@ public static class ResultExtensions
 Cases have no public constructors. Records supply equality (including equality operators), hash codes, ToString and shallow cloning for `with`. The non-positional cases have no synthesized Deconstruct. A default wrapper reference is null. Factories reject null payloads and TryGet extensions reject a null receiver with ArgumentNullException. TryGet writes the type default on false. Case-specific getters always return the active payload. Equality and hashing use the case and the active payload's default comparer. Mutable payloads can change a result's equality or hash.
 
 [Representation comparison, probes and requirements traceability](decisions/0001-result-representation.md)
+
+## M3 synchronous composition
+
+The following declarations show the eleven added signatures. The nine Result operations are extension methods so callers can use fluent syntax and receive `ArgumentNullException` for a null receiver. Each call checks required arguments in declaration order before choosing a branch. An invoked callback that returns a null value, error, or Result raises `InvalidOperationException`. Exceptions from user code propagate.
+
+```csharp
+public static class ResultExtensions
+{
+    public static Result<U, E> Map<T, E, U>(this Result<T, E> result, Func<T, U> transform)
+        where T : notnull where E : notnull where U : notnull;
+    public static Result<U, E> Bind<T, E, U>(this Result<T, E> result, Func<T, Result<U, E>> next)
+        where T : notnull where E : notnull where U : notnull;
+    public static Result<T, F> MapError<T, E, F>(this Result<T, E> result, Func<E, F> transform)
+        where T : notnull where E : notnull where F : notnull;
+    public static Result<T, E> Ensure<T, E>(this Result<T, E> result, Func<T, bool> predicate, Func<T, E> errorFactory)
+        where T : notnull where E : notnull;
+    public static U Match<T, E, U>(this Result<T, E> result, Func<T, U> success, Func<E, U> failure)
+        where T : notnull where E : notnull where U : notnull;
+    public static Result<T, E> Tap<T, E>(this Result<T, E> result, Action<T> action)
+        where T : notnull where E : notnull;
+    public static Result<T, E> TapError<T, E>(this Result<T, E> result, Action<E> action)
+        where T : notnull where E : notnull;
+    public static Result<T, E> OrElse<T, E>(this Result<T, E> result, Func<E, Result<T, E>> alternative)
+        where T : notnull where E : notnull;
+    public static Maybe<T> ToMaybe<T, E>(this Result<T, E> result) where T : notnull where E : notnull;
+}
+
+public readonly record struct Maybe<T> where T : notnull
+{
+    public Result<T, E> ToResult<E>(Func<E> errorFactory) where E : notnull;
+}
+
+public static class EnumerableExtensions
+{
+    public static IEnumerable<T> Choose<T>(this IEnumerable<Maybe<T>> source) where T : notnull;
+}
+```
+
+### M3 requirements traceability
+
+| Requirements | Behavior | Verification |
+|---|---|---|
+| FC-020–022, FC-025 | Null receivers and null delegates are argument violations, including on an inactive branch. Callback output guards apply only when the callback runs. Unexpected exceptions and cancellation propagate. | `ResultCallbackTests` checks argument names and precedence, invalid outputs, exception identity and invocation counts. |
+| FC-023–024, FC-203 | Map transforms successes, Bind returns the next Result directly, and MapError transforms failures. Unchanged reference payloads retain identity across generic type changes. | `ResultCompositionTests` checks both cases with distinct input and output types. |
+| FC-024, FC-203 | Ensure evaluates a success predicate once. Only a rejected success invokes the error factory. A failure skips both. Tap and TapError observe only their selected case. Side effects and transaction boundaries belong to the caller. | `ResultCompositionTests` records call order and preserved payloads. `ResultCallbackTests` checks that exceptions escape on the first invocation. |
+| FC-024, FC-204, §5.3 | Match selects one callback. OrElse recovers only a failure and a second failure carries the recovery error. ToMaybe discards failure information. ToResult preserves Some and calls its error factory once for None. | `ResultCompositionTests` and `ResultCallbackTests` cover branch selection, reference identity, and lazy error construction. |
+| FC-301 | Choose validates its source immediately. Each enumeration streams present values in order, including duplicates and default values. It disposes the active source enumerator on completion, early exit, or source exception. | `ChooseTests` counts source acquisitions, moves, and disposal calls, changes the source between enumerations, and checks exception identity. |
+| FC-701 | Functor identity and composition, monad left/right identity and associativity, MapError identity and composition, semantic equality and hash consistency. | `ResultLawTests` exercises both cases with pure functions, integer and string payloads, boundary values and seed 701. `MaybeLawTests` covers Some and None. |
+
+After a Release build, this command runs both law suites.
+
+```sh
+dotnet test FunctionalCore.slnx -c Release --no-build --no-restore --filter 'FullyQualifiedName~LawTests'
+```
