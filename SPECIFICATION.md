@@ -1,8 +1,8 @@
 # FunctionalCore Library Design Specification
 
 **Repository:** [DavidEaton/FunctionalCore](https://github.com/DavidEaton/FunctionalCore)  
-**Document version:** 0.3.0\
-**Status:** Owner-approved Result representation and decisions D-01, D-02, D-03, D-04, D-06 and D-08\
+**Document version:** 0.4.0\
+**Status:** Owner-approved Result representation and decisions D-01 through D-06 and D-08\
 **Date:** December 24, 2026\
 **Intended location:** `SPECIFICATION.md` at the repository root  
 **Audience:** Project owner, Codex, contributors, and reviewers
@@ -252,7 +252,7 @@ The compiler probes must include: exhaustive switch over both valid cases with w
 
 **FC-400:** Bind is dependent and fail-fast. Error-accumulating operations combine independently computable outcomes; they are not alternative implementations of Bind. For dependent validation, do not invent errors for checks that cannot meaningfully run without an earlier value. Perform all independent validations before combining their results.
 
-A simple collection of errors is not sufficient to establish the invariant that an aggregate validation failure contains at least one error. Introduce one supporting type, `NonEmptyErrors<E>`, as a proposed necessity for validation. It is not a second monad or a mandatory base error type. This is a new decision relative to the essay's optional Validation proposal; it avoids a fourth wrapper with overlapping semantics.
+D-05 establishes one supporting type, `NonEmptyErrors<E>`, to guarantee that an aggregate failure carries at least one error. Consumers use the existing Result operations on aggregate outcomes. [ADR 0002](docs/decisions/0002-independent-validation.md)
 
 ### 9.2 NonEmptyErrors<E>
 
@@ -262,7 +262,7 @@ A simple collection of errors is not sufficient to establish the invariant that 
 
 ### 9.3 Public validation operations
 
-Use explicit names for fail-fast and accumulating operations. Proposed static class `Results` (not a new result type) and collection extensions. Signatures assume all generic payload/error/output types are `notnull`.
+Use the static class `Results` for Combine and collection extensions for Sequence, Traverse, SequenceAll and TraverseAll. Signatures assume all generic payload/error/output types are `notnull`.
 
 ```csharp
 // Heterogeneous independent validation, static factories
@@ -535,6 +535,7 @@ These decisions are binding project constraints. They supersede any conflicting 
 | D-02 | Independent library with familiar function names. | No source- or behavioral-compatibility requirement with CSharpFunctionalExtensions. Follow FunctionalCore contracts; retain migration guidance and equivalent-behavior benchmarks only. FC-011, FC-703, FC-902–903. |
 | D-03 | Use one `Result<T,E>` family with typed errors. | Express commands as `Result<Unit,E>`. Owner approved this family and ADR 0001 at the M3 kickoff. |
 | D-04 | No throwing Value properties; prefer Match, TryGetValue and pattern matching. | No throwing Value/Error accessors on Result or Maybe wrappers; safe case-specific get-only payload properties permitted. Verify the public surface and observation tests. FC-022, FC-100–103, FC-202. |
+| D-05 | Use `NonEmptyErrors<E>` and explicit accumulating operations for independent validation. | Binary and ternary Combine handle heterogeneous fields. SequenceAll and TraverseAll collect every error in a finite batch. See section 9 and ADR 0002. |
 | D-06 | .NET 11 and C# 15 only. | Exclusive net11.0 target, C# 15, pinned verified SDK; no older-framework multitargeting. FC-010, FC-900. |
 | D-08 | Open source under the MIT license. | Standard MIT LICENSE, verified copyright information and MIT package metadata; preserve applicable third-party notices. Actual release or visibility changes still require authorization. FC-901–902. |
 
@@ -544,7 +545,6 @@ The following defaults remain subject to owner review before the milestones indi
 
 | ID | Question | Proposed default | When required |
 |---|---|---|---|
-| D-05 | Is accumulating validation best represented by a nonempty error collection or its own Validation type? | NonEmptyErrors and explicit Combine/TraverseAll; defer Validation | Before M4 |
 | D-07 | Is there a need for LINQ query syntax, ValueTask, or asynchronous Maybe? | Defer; add only with examples and tests | Before any related expansion |
 | D-09 | Is the package ID `FunctionalCore` available and owned by the repository owner? | Verify availability and ownership before publication; rename package separately if necessary | Before M7 |
 | D-10 | Does the application favor fail-fast Find over enforcing unique matches, and how should nullable collection elements behave? | Find first match; reject encountered null; separate explicit nullable/unique APIs if needed | Before M1 API freeze |
@@ -561,6 +561,7 @@ Create short decision records for consequential choices: context, alternatives, 
 | 0.1.0 | December 10, 2026 | Initial proposed specification and decision register. |
 | 0.2.0 | December 10, 2026 | Recorded owner approval of D-01, D-02, D-04, D-06, D-08; aligned toolchain, accessor policy, representation selection, compatibility policy, MIT licensing, verification and release gates. Other decisions remain open. |
 | 0.3.0 | December 24, 2026 | Recorded owner approval of the closed record Result representation and D-03. |
+| 0.4.0 | December 24, 2026 | Recorded owner approval of D-05 and the M4 validation interface. |
 
 ## 20. References and provenance
 

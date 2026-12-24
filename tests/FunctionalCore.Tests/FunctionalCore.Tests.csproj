@@ -4,6 +4,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../examples/FunctionalCore.Examples/FunctionalCore.Examples.csproj" />
     <ProjectReference Include="../../src/FunctionalCore/FunctionalCore.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
