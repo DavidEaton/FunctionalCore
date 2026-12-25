@@ -1,9 +1,9 @@
 # FunctionalCore Library Design Specification
 
 **Repository:** [DavidEaton/FunctionalCore](https://github.com/DavidEaton/FunctionalCore)  
-**Document version:** 0.4.0\
-**Status:** Owner-approved Result representation and decisions D-01 through D-06 and D-08\
-**Date:** December 24, 2026\
+**Document version:** 0.5.0\
+**Status:** Owner-approved Result representation and decisions D-01 through D-06, D-08 and D-11\
+**Date:** December 25, 2026\
 **Intended location:** `SPECIFICATION.md` at the repository root  
 **Audience:** Project owner, Codex, contributors, and reviewers
 
@@ -297,7 +297,7 @@ Result<IReadOnlyList<U>,NonEmptyErrors<E>> TraverseAll<T,U,E>(
 
 **FC-500:** Initial async support focuses on `Task<Result<T,E>>`. Do not initially implement ValueTask, asynchronous enumerables, parallel traversal, or every Maybe async overload. Add a minimal, explicit Task-based surface after synchronous semantics stabilize. No synchronous blocking (`.Result`, `.Wait()`, or `GetAwaiter().GetResult()` in production composition), `Task.Run` for ordinary composition, or `async void` callbacks. Use `ConfigureAwait(false)` within library awaits where appropriate; callbacks own their own context behavior.
 
-Proposed extension signatures (showing shape, not every constraint):
+The owner approved the following extension signatures and cancellation checkpoints under D-11. Each payload and error type parameter has a `notnull` constraint. [ADR 0003](docs/decisions/0003-async-cancellation.md)
 
 ```csharp
 // Async callback from an immediate result
@@ -538,6 +538,7 @@ These decisions are binding project constraints. They supersede any conflicting 
 | D-05 | Use `NonEmptyErrors<E>` and explicit accumulating operations for independent validation. | Binary and ternary Combine handle heterogeneous fields. SequenceAll and TraverseAll collect every error in a finite batch. See section 9 and ADR 0002. |
 | D-06 | .NET 11 and C# 15 only. | Exclusive net11.0 target, C# 15, pinned verified SDK; no older-framework multitargeting. FC-010, FC-900. |
 | D-08 | Open source under the MIT license. | Standard MIT LICENSE, verified copyright information and MIT package metadata; preserve applicable third-party notices. Actual release or visibility changes still require authorization. FC-901–902. |
+| D-11 | Apply FC-501 cancellation precedence at the declared checkpoints across the twelve M5 overloads. | Check at entry after argument validation, after awaiting the source even on failure, and before EnsureAsync constructs an error. Honor a running callback's completion. See section 10 and ADR 0003. |
 
 ### 19.2 Remaining decisions requiring owner review
 
@@ -548,7 +549,6 @@ The following defaults remain subject to owner review before the milestones indi
 | D-07 | Is there a need for LINQ query syntax, ValueTask, or asynchronous Maybe? | Defer; add only with examples and tests | Before any related expansion |
 | D-09 | Is the package ID `FunctionalCore` available and owned by the repository owner? | Verify availability and ownership before publication; rename package separately if necessary | Before M7 |
 | D-10 | Does the application favor fail-fast Find over enforcing unique matches, and how should nullable collection elements behave? | Find first match; reject encountered null; separate explicit nullable/unique APIs if needed | Before M1 API freeze |
-| D-11 | Should async cancellation take precedence over returning a preexisting business failure? | Explicit token checkpoint policy in FC-501; owner may prefer failure-first if justified | Before M5 |
 
 ### Change control
 
@@ -562,6 +562,7 @@ Create short decision records for consequential choices: context, alternatives, 
 | 0.2.0 | December 10, 2026 | Recorded owner approval of D-01, D-02, D-04, D-06, D-08; aligned toolchain, accessor policy, representation selection, compatibility policy, MIT licensing, verification and release gates. Other decisions remain open. |
 | 0.3.0 | December 24, 2026 | Recorded owner approval of the closed record Result representation and D-03. |
 | 0.4.0 | December 24, 2026 | Recorded owner approval of D-05 and the M4 validation interface. |
+| 0.5.0 | December 25, 2026 | Recorded owner approval of D-11, the FC-501 checkpoint policy and the twelve M5 overloads. |
 
 ## 20. References and provenance
 
