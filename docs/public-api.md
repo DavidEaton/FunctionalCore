@@ -208,3 +208,43 @@ Each batch operation enumerates the source once and disposes its enumerator. Emp
 | EX-03, EX-07 (synchronous) | `ValidationScenarioTests` runs the standalone example factories. Invalid customer fields produce ordered name, email and phone errors before number allocation. The import reports row 8 at the first failure and rows 8 and 3 on the accumulating path. Only a complete valid batch reaches the save callback. |
 
 Run the examples from the repository root with `dotnet run --project examples/FunctionalCore.Examples -c Release`.
+
+## M5 asynchronous composition
+
+The owner approved twelve extension methods on `FunctionalCore.ResultExtensions`. Each row gives the callback parameter for each receiver form and the return type. All receivers are named `source`. All overloads end with `CancellationToken cancellationToken = default`. The generic parameters `T`, `U` and `E` each have a `notnull` constraint wherever they appear.
+
+| Method | `Result<T,E>` with async callback | `Task<Result<T,E>>` with async callback | `Task<Result<T,E>>` with sync callback | Returns |
+|---|---|---|---|---|
+| `MapAsync<T,U,E>` | `Func<T,CancellationToken,Task<U>> transform` | `Func<T,CancellationToken,Task<U>> transform` | `Func<T,U> transform` | `Task<Result<U,E>>` |
+| `BindAsync<T,U,E>` | `Func<T,CancellationToken,Task<Result<U,E>>> next` | `Func<T,CancellationToken,Task<Result<U,E>>> next` | `Func<T,Result<U,E>> next` | `Task<Result<U,E>>` |
+| `EnsureAsync<T,E>` | `Func<T,CancellationToken,Task<bool>> predicate` | `Func<T,CancellationToken,Task<bool>> predicate` | `Func<T,bool> predicate` | `Task<Result<T,E>>` |
+| `TapAsync<T,E>` | `Func<T,CancellationToken,Task> action` | `Func<T,CancellationToken,Task> action` | `Action<T> action` | `Task<Result<T,E>>` |
+
+Every EnsureAsync overload takes a synchronous `Func<T,E> errorFactory` immediately after the predicate. Write asynchronous callbacks with two parameters, such as `(value, token) => SaveAsync(value, token)`. On task receivers, a one-parameter delegate selects the synchronous form. This matters in particular for TapAsync, whose synchronous form accepts an `Action<T>`.
+
+Only success invokes the selected callback. MapAsync wraps the transformed value and BindAsync returns the continuation's Result directly. EnsureAsync keeps an accepted value and constructs an error once for a rejected value. TapAsync awaits the action once and preserves the represented outcome. Each operation carries a prior business failure's original error forward.
+
+### Cancellation and exception timing
+
+1. The method call validates the receiver, then each required delegate in declaration order. It throws `ArgumentNullException` synchronously for the first missing argument, even if the source has failed or the token is canceled.
+2. After validation, a pre-canceled token produces a canceled task. A caller may also cancel while waiting for the upstream task. The upstream operation can still finish and its owner can await it separately.
+3. Immediately after the source completes successfully, cancellation takes precedence over case dispatch, including propagation of an existing business failure. A faulted or canceled upstream task propagates its exception or cancellation.
+4. A selected asynchronous callback receives the supplied token. Once it starts, its own completion determines the outcome. In particular, a completed TapAsync effect still yields the original outcome if cancellation arrived while it was running. A false EnsureAsync predicate requires another token check immediately before constructing the error.
+
+A null upstream Result, a null callback task, or a null callback-produced payload, Result or error faults the returned task with `InvalidOperationException`. Exceptions from user callbacks propagate through that task, including exceptions thrown before a callback returns its task. [D-11 decision and consequences](decisions/0003-async-cancellation.md)
+
+### M5 requirements traceability
+
+| Requirements | Verification |
+|---|---|
+| FC-020–022, FC-025, FC-502 | `AsyncBoundaryTests` checks direct argument precedence and synchronous exception timing, null task and output faults, original exceptions, canceled upstream tasks and skipped callbacks. |
+| FC-023–024, FC-500, FC-502 | `AsyncCompositionTests` covers each overload on success and failure, exactly-once dispatch, reference identity of unchanged payloads and errors, a default-valued output, and Bind returning the supplied next Result. |
+| FC-501–502, D-11 | `AsyncCancellationTests` uses explicit task completion signals to separate upstream waiting, resumed dispatch, callback execution and error construction. It checks the supplied token and distinguishes canceled tasks from completed effects. |
+| FC-500, D-11 | The independent `experiments/AsyncConsumer` assembly compiles calls to all twelve methods with inferred type arguments, typed return values, method groups and lambdas. It runs those calls and inspects the shipping assembly's public overload count and optional token parameters. |
+
+From the repository root, after the Release solution build, run the focused tests and independent consumer with these commands.
+
+```sh
+dotnet test FunctionalCore.slnx -c Release --no-build --no-restore --filter 'FullyQualifiedName~Async'
+dotnet run --project experiments/AsyncConsumer -c Release
+```

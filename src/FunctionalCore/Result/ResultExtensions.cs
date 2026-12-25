@@ -3,10 +3,13 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace FunctionalCore;
 
-/// <summary>Observes and composes typed results synchronously.</summary>
-/// <remarks>Each operation validates the receiver and required delegates before selecting a case.
-/// Selected callbacks run once. Their exceptions propagate to the caller.</remarks>
-public static class ResultExtensions
+/// <summary>Observes and composes typed results.</summary>
+/// <remarks>Each operation validates the receiver and required delegates at invocation.
+/// Selected callbacks run once. For asynchronous operations the returned task carries callback
+/// exceptions and cancellation. Cancellation takes precedence at entry, after awaiting the
+/// source and before EnsureAsync constructs an error. Canceling a wait leaves the upstream
+/// operation under its caller's control. A callback in progress can still complete successfully.</remarks>
+public static partial class ResultExtensions
 {
     /// <summary>Returns true and the value for a success, otherwise false and the type default.</summary>
     /// <exception cref="ArgumentNullException">The result is null.</exception>
