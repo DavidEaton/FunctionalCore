@@ -248,3 +248,7 @@ From the repository root, after the Release solution build, run the focused test
 dotnet test FunctionalCore.slnx -c Release --no-build --no-restore --filter 'FullyQualifiedName~Async'
 dotnet run --project experiments/AsyncConsumer -c Release
 ```
+
+## M6 consumer verification
+
+M6 exercises the M1–M5 public surface from the standalone examples assembly. All domain types, workflows and storage callbacks belong to that consumer. [Seven scenarios, migration patterns and usability findings](migration.md)

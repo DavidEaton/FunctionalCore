@@ -45,19 +45,22 @@ public class ValidationScenarioTests
         ImportRow[] rows = [new(10, "3"), new(8, "bad"), new(5, "0"), new(3, "-2")];
         var visited = new List<int>();
         var saved = new List<IReadOnlyList<ValidatedRow>>();
-        Result<ValidatedRow, RowError> Validate(ImportRow row)
+        IEnumerable<ImportRow> Track(IEnumerable<ImportRow> input)
         {
-            visited.Add(row.Number);
-            return ValidatedRow.Create(row);
+            foreach (var row in input)
+            {
+                visited.Add(row.Number);
+                yield return row;
+            }
         }
 
-        var first = rows.Traverse(Validate).Tap(saved.Add);
+        var first = ImportBatch.FailFast(Track(rows), saved.Add);
         first.Match(_ => throw new Exception(), error => error.RowNumber).ShouldBe(8);
         visited.ToArray().ShouldBe(new[] { 10, 8 });
         saved.ShouldBeEmpty();
 
         visited.Clear();
-        var all = rows.TraverseAll(Validate).Tap(saved.Add);
+        var all = ImportBatch.CollectAll(Track(rows), saved.Add);
         var errors = all.Match(_ => throw new Exception(), reasons => reasons);
         errors.ToArray().ShouldBe(new[] {
             new RowError(8, "Enter a whole quantity."),
@@ -68,7 +71,7 @@ public class ValidationScenarioTests
 
         ImportRow[] valid = [rows[0], rows[2]];
         visited.Clear();
-        valid.TraverseAll(Validate).Tap(saved.Add).IsSuccess.ShouldBeTrue();
+        ImportBatch.CollectAll(Track(valid), saved.Add).IsSuccess.ShouldBeTrue();
         visited.ToArray().ShouldBe(new[] { 10, 5 });
         saved.Count.ShouldBe(1);
         saved[0].Select(row => (row.Number, row.Quantity)).ToArray().ShouldBe(new[] { (10, 3), (5, 0) });

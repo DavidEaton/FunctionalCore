@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
 
 namespace FunctionalCore.Examples;
 
@@ -27,4 +28,13 @@ public sealed record ValidatedRow
 
         return Result<ValidatedRow, RowError>.Success(new ValidatedRow(row.Number, quantity));
     }
+}
+
+public static class ImportBatch
+{
+    public static Result<IReadOnlyList<ValidatedRow>, RowError> FailFast(IEnumerable<ImportRow> rows,
+        Action<IReadOnlyList<ValidatedRow>> save) => rows.Traverse(ValidatedRow.Create).Tap(save);
+
+    public static Result<IReadOnlyList<ValidatedRow>, NonEmptyErrors<RowError>> CollectAll(IEnumerable<ImportRow> rows,
+        Action<IReadOnlyList<ValidatedRow>> save) => rows.TraverseAll(ValidatedRow.Create).Tap(save);
 }

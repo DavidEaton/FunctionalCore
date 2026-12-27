@@ -35,3 +35,7 @@ Use `Results.Combine` for independently checked fields and `TraverseAll` to coll
 ```sh
 dotnet run --project examples/FunctionalCore.Examples -c Release
 ```
+
+## Consumer examples and migration
+
+The standalone workshop examples cover balance lookup, validated customer creation, repair-order authorization and ordered import validation. [Scenario walkthrough and CSharpFunctionalExtensions migration guide](docs/migration.md)
